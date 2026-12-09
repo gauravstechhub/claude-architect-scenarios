@@ -7,6 +7,7 @@ import {
   Copy,
   Layers,
   Menu,
+  Search,
   X,
 } from 'lucide-react';
 import { README_FILE } from './data/readmeFile';
@@ -26,6 +27,7 @@ export default function App() {
   const [heroImageError, setHeroImageError] = useState(false);
 
   const [difficultyFilter, setDifficultyFilter] = useState<'All' | DifficultyLevel>('All');
+  const [scenarioQuery, setScenarioQuery] = useState('');
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(
     SCENARIO_FILES[0].id
   );
@@ -36,9 +38,20 @@ export default function App() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const filteredScenarios = useMemo(() => {
-    if (difficultyFilter === 'All') return SCENARIO_FILES;
-    return SCENARIO_FILES.filter((f) => f.difficulty === difficultyFilter);
-  }, [difficultyFilter]);
+    const q = scenarioQuery.trim().toLowerCase();
+    return SCENARIO_FILES.filter((f) => {
+      if (difficultyFilter !== 'All' && f.difficulty !== difficultyFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        f.title.toLowerCase().includes(q) ||
+        f.summary.toLowerCase().includes(q) ||
+        (f.scenario?.pattern.toLowerCase().includes(q) ?? false) ||
+        f.topics.some((t) => t.toLowerCase().includes(q))
+      );
+    });
+  }, [difficultyFilter, scenarioQuery]);
 
   const activeScenario = useMemo(
     () =>
@@ -101,6 +114,15 @@ export default function App() {
     } else if (file.folder === 'notes') {
       setSelectedNoteId(file.id);
       switchSection('notes');
+    }
+  };
+
+  const navigateByRepoPath = (href: string) => {
+    const normalized = href.replace(/^\.\//, '');
+    const allFiles = [...SCENARIO_FILES, ...TEMPLATE_FILES, ...NOTE_FILES];
+    const match = allFiles.find((f) => f.path === normalized);
+    if (match) {
+      openGuideInApp(match);
     }
   };
 
@@ -358,31 +380,84 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Interactive Difficulty Filter Tabs */}
-                <div
-                  role="group"
-                  aria-label="Filter scenarios by difficulty"
-                  className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-200/70 p-1"
-                >
-                  {(['All', 'Beginner', 'Intermediate', 'Foundations Exam'] as const).map(
-                    (level) => (
-                      <button
-                        key={level}
-                        type="button"
-                        onClick={() => setDifficultyFilter(level)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] ${
-                          difficultyFilter === level
-                            ? 'bg-white text-slate-900 shadow-xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {level}
-                      </button>
-                    )
-                  )}
+                {/* Search + Interactive Difficulty Filter Tabs */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      value={scenarioQuery}
+                      onChange={(e) => setScenarioQuery(e.target.value)}
+                      placeholder="Search 50 scenarios, patterns..."
+                      aria-label="Search scenarios"
+                      className="w-60 rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#0284C7] focus:outline-none"
+                    />
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label="Filter scenarios by difficulty"
+                    className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-200/70 p-1"
+                  >
+                    {(['All', 'Beginner', 'Intermediate', 'Foundations Exam'] as const).map(
+                      (level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          onClick={() => setDifficultyFilter(level)}
+                          className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] ${
+                            difficultyFilter === level
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {level}
+                        </button>
+                      )
+                    )}
+                  </div>
                 </div>
               </div>
 
+              {(difficultyFilter !== 'All' || scenarioQuery.trim() !== '') && (
+                <div className="flex items-center justify-between text-xs text-slate-500">
+                  <span>
+                    Showing <strong className="text-slate-800">{filteredScenarios.length}</strong> of{' '}
+                    {SCENARIO_FILES.length} scenarios
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDifficultyFilter('All');
+                      setScenarioQuery('');
+                    }}
+                    className="font-medium text-[#0369A1] hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                </div>
+              )}
+
+              {filteredScenarios.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                  <p className="text-sm font-medium text-slate-800">
+                    No scenarios matched &ldquo;{scenarioQuery}&rdquo;.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDifficultyFilter('All');
+                      setScenarioQuery('');
+                    }}
+                    className="mt-3 rounded-lg bg-[#0284C7] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#0369A1]"
+                  >
+                    Show all {SCENARIO_FILES.length} scenarios
+                  </button>
+                </div>
+              ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {filteredScenarios.map((file) => {
                   const isSelected = activeScenario?.id === file.id;
@@ -432,6 +507,7 @@ export default function App() {
                   );
                 })}
               </div>
+              )}
             </section>
 
             {/* Interactive Agentic Workflow Simulator */}
@@ -615,7 +691,10 @@ export default function App() {
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
               {/* README Rendered View */}
               <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 lg:col-span-8">
-                <MarkdownRenderer content={README_FILE.content} />
+                <MarkdownRenderer
+                  content={README_FILE.content}
+                  onNavigatePath={navigateByRepoPath}
+                />
               </div>
 
               {/* In-App Quick Jump Directory */}

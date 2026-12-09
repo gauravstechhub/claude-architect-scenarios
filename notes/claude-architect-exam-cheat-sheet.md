@@ -1,6 +1,6 @@
-# Note: Claude Architect Foundations Study Map
+# Note: Foundations Study Cheat Sheet
 
-Use this quick-reference cheat sheet to connect abstract architecture concepts directly to the real-world scenarios in `/scenarios`.
+Use this quick-reference cheat sheet to connect core Claude Architect Foundations concepts directly to the 50 real-world scenarios in `/scenarios`.
 
 ---
 
@@ -8,37 +8,43 @@ Use this quick-reference cheat sheet to connect abstract architecture concepts d
 
 | Core Architecture Concept | Plain-English Meaning | See It In Action |
 | :--- | :--- | :--- |
-| **Grounding & Citations** | Tie every factual claim to verified source material | `01-personal-study-assistant.md` |
-| **Context Window Hygiene** | Load only high-signal snippets; summarize old history | `01-personal-study-assistant.md` |
-| **Prompt Chaining** | Split a big task into sequential, focused steps | `02-research-paper-summarizer.md` |
-| **Structured Extraction** | Enforce strict JSON schemas between workflow stages | `02-research-paper-summarizer.md` |
-| **Read vs. Write Tool Safety** | Auto-run reads; gate external writes behind approval | `03-smart-task-and-day-planner.md` |
-| **Human-in-the-Loop (HITL)** | Pause for explicit human confirmation on side effects | `03-smart-task-and-day-planner.md` |
-| **Intent Routing** | Classify first, then hand off to narrow specialists | `04-customer-support-triage-router.md` |
-| **Confidence Escalation** | Route ambiguous or high-risk cases to humans in code | `04-customer-support-triage-router.md` |
-| **Parallelization** | Run independent extractors at once for speed & recall | `05-meeting-notes-to-action-items.md` |
-| **Evaluator-Optimizer** | Audit drafts against a clear rubric (bounded retries) | `05-meeting-notes-to-action-items.md` |
-| **AI + Deterministic Code** | Let AI read messy inputs; let code verify exact math | `06-personal-finance-receipt-auditor.md` |
-| **Pinned User Profile & Filtering** | Keep life-safety constraints in structured state + code filters | `07-pantry-meal-planner.md` |
-| **Orchestrator-Workers** | Break complex tasks into scoped sub-tasks + check overlaps | `08-weekend-trip-itinerary-builder.md` |
-| **Read-Only Sandboxing** | Validate generated queries with AST/allowlists before execution | `09-readonly-data-qa-analyst.md` |
-| **Prompt Caching & Model Tiering** | Pin static prefixes for cache hits; route easy vs. hard queries | `10-high-volume-policy-qa.md` |
+| **Grounding & Citations** | Tie every factual claim to verified source material | `01`, `12`, `35`, `41` |
+| **Context Window Hygiene & Compaction** | Load only high-signal snippets; compact old turns into state | `01`, `14`, `17`, `28` |
+| **Prompt Chaining (Map-Reduce)** | Split long docs or transcripts into sequential focused steps | `02`, `13`, `16` |
+| **Structured Output & Validation** | Enforce strict JSON schemas checked by code after parsing | `02`, `06`, `25`, `46` |
+| **Read vs. Write Tool Safety (HITL)** | Auto-run reads; stage drafts or gate writes behind approval | `03`, `11`, `19`, `24`, `26`, `29` |
+| **Intent Routing & Scoped Specialists** | Classify first, then hand off to narrow specialist prompts | `04`, `21` |
+| **Parallelization & Evaluator-Optimizer** | Run independent extractors/evaluators and cap revision loops | `05`, `23`, `27`, `31` |
+| **Orchestrator-Workers** | Decompose dynamic tasks across scoped worker calls + merge | `08`, `30`, `41` |
+| **AI + Deterministic Code Verification** | Let AI parse messy inputs; let code verify math, diffs, or filters | `06`, `07`, `15`, `20`, `22`, `25`, `32`, `36`, `39` |
+| **Multimodal & Audio Pipelines** | Pair vision/transcript extraction with structured checks & fallbacks | `06`, `18`, `38`, `42`, `47` |
+| **Least-Privilege Read-Only Sandboxing** | Validate generated SQL/commands via AST allowlists before running | `09`, `29`, `31` |
+| **Prompt Caching & Tiered Model Routing** | Freeze static prefixes at the top; route easy vs. hard tasks | `10`, `46` |
+| **Prompt Injection Defense & ACLs** | Isolate untrusted content; filter permissions *before* retrieval | `11`, `43`, `45`, `49` |
+| **Bounded Autonomy & Checkpoints** | Cap turns, tokens, and repeat tool calls; save resumable state | `44`, `50` |
+| **Shadow Evals & Regression Gates** | Replay production inputs on candidate changes before rollout | `48` |
 
 ---
 
 ## Rapid Review Questions to Test Yourself
 
 1. **Why shouldn't you rely only on a system prompt to stop an agent from deleting records?**  
-   *Answer:* Prompt rules are soft guidance. Enforce write boundaries in application code—either remove destructive tools entirely or require an explicit human confirmation gate.
+   *Answer:* Prompt rules are soft guidance. Enforce write boundaries in application code—either remove destructive tools entirely, use read-only database roles, or require an explicit human confirmation gate (`03`, `09`, `29`).
 2. **When should you choose Prompt Chaining over an Autonomous Agent?**  
-   *Answer:* Whenever the steps can be reliably predetermined. Chaining gives lower latency, predictable cost, and simpler debugging.
+   *Answer:* Whenever the steps can be reliably predetermined. Chaining gives lower latency, predictable cost, and simpler debugging (`02`, `13`).
 3. **What makes a good tool error message for an AI agent?**  
-   *Answer:* Plain-English explanation of what went wrong, whether it is retryable, and what concrete action or formatting change to try next.
-4. **Why pass verbatim quotes alongside extracted statistics?**  
-   *Answer:* It enables fast verification (by both humans and an audit gate) and sharply reduces hallucinated numbers.
-5. **How do you prevent Evaluator-Optimizer loops from running forever?**  
-   *Answer:* Set a hard maximum iteration limit (e.g., 1–2 revisions) and surface honest gaps if criteria still aren't met.
+   *Answer:* Plain-English explanation of what went wrong, whether it is retryable, and what concrete action or schema fix to try next (`09`, `31`).
+4. **Why pass verbatim quotes or timestamps alongside extracted claims?**  
+   *Answer:* It enables fast verification (by both humans and an audit gate) and sharply reduces hallucinated numbers or quotes (`02`, `15`, `23`, `41`).
+5. **How do you prevent Evaluator-Optimizer or autonomous loops from running forever?**  
+   *Answer:* Set hard caps on iterations, tool calls, token spend, and repeated identical tool inputs—and surface honest partial results if criteria still aren't met (`05`, `31`, `44`, `50`).
 6. **Why does putting a timestamp or request ID at the top of a system prompt hurt performance?**  
-   *Answer:* Prompt caching relies on byte-identical prefixes. Any changing token at the top invalidates the cache for everything below it—put dynamic data at the bottom.
-7. **When should you keep hard user constraints (like food allergies or read-only rules) in code instead of just chat history?**  
-   *Answer:* Always when safety or integrity is non-negotiable. Chat turns scroll out of sliding windows, whereas deterministic code filters and DB permissions enforce rules 100% of the time.
+   *Answer:* Prompt caching relies on byte-identical prefixes. Any changing token at the top invalidates the cache for everything below it—put dynamic data at the bottom (`10`).
+7. **When should you keep hard constraints (allergies, tenant ACLs, eligibility rules) in code instead of prompt text?**  
+   *Answer:* Always when safety, privacy, or compliance is non-negotiable. Prompts can be overridden or forget older turns, whereas pre-retrieval ACL filters and deterministic code filters enforce rules 100% of the time (`07`, `39`, `45`, `49`).
+8. **How do you protect an email or web-browsing assistant from prompt injection?**  
+   *Answer:* Isolate untrusted external content inside a tool-free reader/extractor step, escape delimiter tags, and enforce strict tool allowlists and human confirmation in application code (`43`).
+9. **Why run a deterministic diff or log trimmer before calling the model on contracts or CI failures?**  
+   *Answer:* Code finds exact word changes and strips thousands of boilerplate lines with zero token cost, preventing the model from missing tiny silent edits or drowning in log noise (`28`, `36`).
+10. **How do you verify a prompt or model upgrade won't quietly break production quality?**  
+    *Answer:* Run an offline or asynchronous shadow evaluation comparing baseline vs. candidate across golden and real inputs, checking deterministic metrics (JSON validity, citations, latency) before shifting traffic (`48`).

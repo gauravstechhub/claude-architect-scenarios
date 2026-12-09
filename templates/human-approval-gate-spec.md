@@ -63,7 +63,7 @@ Record an immutable audit entry in your database for **every** Tier 2 gate—whe
   "tool_name": "issue_refund_under_50",
   "safety_tier": "confirm_write",
   "preview_summary": "Refund $24.00 to Order #4821 (damaged item)",
-  "payload_sha256": "9f86d081884c7d659a2feaa0c55ad015",
+  "payload_sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
   "human_decision": "approved",
   "decided_at_iso": "2026-04-10T15:18:42Z",
   "execution_status": "succeeded",

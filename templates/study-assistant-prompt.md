@@ -12,3 +12,4 @@ Rules:
 4. At the end of each turn, ask if they want another question or a quick summary.
 
 Current focus: [SPECIFIC CHAPTER OR CONCEPT]
+```

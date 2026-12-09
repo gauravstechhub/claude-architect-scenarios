@@ -4,12 +4,16 @@ import { copyTextToClipboard } from '../utils/clipboard';
 
 interface MarkdownRendererProps {
   content: string;
+  onNavigatePath?: (path: string) => void;
 }
 
-function renderInline(text: string): React.ReactNode[] {
+function renderInline(
+  text: string,
+  onNavigatePath?: (path: string) => void
+): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
   const tokenRegex =
-    /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[([^\]]+)\]\(([^)]+)\))/g;
+    /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|(?<![\w])_[^_\n]+_(?![\w])|\[([^\]]+)\]\(([^)]+)\))/g;
 
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -33,13 +37,16 @@ function renderInline(text: string): React.ReactNode[] {
     } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(
         <strong key={`bold-${keyCounter++}`} className="font-semibold text-slate-900">
-          {token.slice(2, -2)}
+          {renderInline(token.slice(2, -2), onNavigatePath)}
         </strong>
       );
-    } else if (token.startsWith('*') && token.endsWith('*')) {
+    } else if (
+      (token.startsWith('*') && token.endsWith('*')) ||
+      (token.startsWith('_') && token.endsWith('_'))
+    ) {
       nodes.push(
         <em key={`em-${keyCounter++}`} className="italic text-slate-700">
-          {token.slice(1, -1)}
+          {renderInline(token.slice(1, -1), onNavigatePath)}
         </em>
       );
     } else if (match[2] && match[3]) {
@@ -57,6 +64,17 @@ function renderInline(text: string): React.ReactNode[] {
           >
             {label}
           </a>
+        );
+      } else if (onNavigatePath) {
+        nodes.push(
+          <button
+            key={`nav-${keyCounter++}`}
+            type="button"
+            onClick={() => onNavigatePath(href)}
+            className="inline font-medium text-[#0369A1] underline decoration-[#0369A1]/40 underline-offset-2 hover:decoration-[#0369A1] text-left"
+          >
+            {label}
+          </button>
         );
       } else {
         nodes.push(
@@ -111,7 +129,7 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
   );
 }
 
-export function MarkdownRenderer({ content }: MarkdownRendererProps) {
+export function MarkdownRenderer({ content, onNavigatePath }: MarkdownRendererProps) {
   const lines = content.replace(/\r\n/g, '\n').split('\n');
   const elements: React.ReactNode[] = [];
   let i = 0;
@@ -148,8 +166,8 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
       continue;
     }
 
-    // Headings
-    const headingMatch = /^(#{1,3})\s+(.*)$/.exec(line);
+    // Headings (H1-H6)
+    const headingMatch = /^(#{1,6})\s+(.*)$/.exec(line);
     if (headingMatch) {
       const level = headingMatch[1].length;
       const text = headingMatch[2];
@@ -160,7 +178,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             className="mb-4 mt-1 font-display text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl"
             style={{ textWrap: 'balance' }}
           >
-            {renderInline(text)}
+            {renderInline(text, onNavigatePath)}
           </h1>
         );
       } else if (level === 2) {
@@ -169,17 +187,26 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             key={`h2-${i}`}
             className="mb-3 mt-7 font-display text-xl font-semibold tracking-tight text-slate-900"
           >
-            {renderInline(text)}
+            {renderInline(text, onNavigatePath)}
           </h2>
         );
-      } else {
+      } else if (level === 3) {
         elements.push(
           <h3
             key={`h3-${i}`}
             className="mb-2 mt-5 font-display text-base font-semibold text-slate-900"
           >
-            {renderInline(text)}
+            {renderInline(text, onNavigatePath)}
           </h3>
+        );
+      } else {
+        elements.push(
+          <h4
+            key={`h4-${i}`}
+            className="mb-2 mt-5 font-display text-sm font-semibold uppercase tracking-wide text-slate-700"
+          >
+            {renderInline(text, onNavigatePath)}
+          </h4>
         );
       }
       i += 1;
@@ -198,7 +225,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           key={`bq-${i}`}
           className="my-5 rounded-lg border border-slate-200 bg-slate-50 px-5 py-4 text-[15px] leading-relaxed text-slate-700"
         >
-          {renderInline(quoteLines.join(' '))}
+          {renderInline(quoteLines.join(' '), onNavigatePath)}
         </blockquote>
       );
       continue;
@@ -210,13 +237,24 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
       i + 1 < lines.length &&
       /^\|[\s:-]+\|/.test(lines[i + 1].trim())
     ) {
-      const parseRow = (rowLine: string) =>
-        rowLine
-          .trim()
-          .replace(/^\|/, '')
-          .replace(/\|$/, '')
-          .split('|')
-          .map((cell) => cell.trim());
+      const parseRow = (rowLine: string) => {
+        const trimmed = rowLine.trim().replace(/^\|/, '').replace(/\|$/, '');
+        const cells: string[] = [];
+        let current = '';
+        for (let idx = 0; idx < trimmed.length; idx += 1) {
+          if (trimmed[idx] === '\\' && trimmed[idx + 1] === '|') {
+            current += '|';
+            idx += 1;
+          } else if (trimmed[idx] === '|') {
+            cells.push(current.trim());
+            current = '';
+          } else {
+            current += trimmed[idx];
+          }
+        }
+        cells.push(current.trim());
+        return cells;
+      };
 
       const headers = parseRow(line);
       i += 2; // skip separator
@@ -236,7 +274,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
               <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
                 {headers.map((header, idx) => (
                   <th key={idx} className="px-4 py-3 whitespace-nowrap">
-                    {renderInline(header)}
+                    {renderInline(header, onNavigatePath)}
                   </th>
                 ))}
               </tr>
@@ -246,7 +284,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
                 <tr key={rIdx} className="hover:bg-slate-50/70">
                   {row.map((cell, cIdx) => (
                     <td key={cIdx} className="px-4 py-3 align-top leading-relaxed">
-                      {renderInline(cell)}
+                      {renderInline(cell, onNavigatePath)}
                     </td>
                   ))}
                 </tr>
@@ -258,18 +296,24 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
       continue;
     }
 
-    // Unordered or checklist list
-    if (/^[-*]\s+/.test(line.trim())) {
-      const items: string[] = [];
-      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^[-*]\s+/, ''));
+    // Unordered or checklist list (supports 2+ space nested sub-bullets)
+    if (/^[-*]\s+/.test(line)) {
+      const items: { text: string; subItems: string[] }[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+        const text = lines[i].replace(/^[-*]\s+/, '').trim();
+        const subItems: string[] = [];
         i += 1;
+        while (i < lines.length && /^\s{2,}[-*]\s+/.test(lines[i])) {
+          subItems.push(lines[i].trim().replace(/^[-*]\s+/, ''));
+          i += 1;
+        }
+        items.push({ text, subItems });
       }
       elements.push(
         <ul key={`ul-${i}`} className="my-4 space-y-2 pl-5 text-[15px] leading-relaxed text-slate-700 list-disc">
           {items.map((item, idx) => {
-            if (item.startsWith('[ ] ') || item.startsWith('[x] ')) {
-              const checked = item.startsWith('[x] ');
+            if (item.text.startsWith('[ ] ') || item.text.startsWith('[x] ')) {
+              const checked = item.text.startsWith('[x] ');
               return (
                 <li key={idx} className="list-none -ml-5 flex items-start gap-2.5">
                   <span
@@ -282,35 +326,70 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
                   >
                     ✓
                   </span>
-                  <span>{renderInline(item.slice(4))}</span>
+                  <span>{renderInline(item.text.slice(4), onNavigatePath)}</span>
                 </li>
               );
             }
-            return <li key={idx}>{renderInline(item)}</li>;
+            return (
+              <li key={idx}>
+                {renderInline(item.text, onNavigatePath)}
+                {item.subItems.length > 0 && (
+                  <ul className="mt-2 space-y-1.5 pl-5 list-[circle] text-[14px]">
+                    {item.subItems.map((sub, sIdx) => (
+                      <li key={sIdx}>{renderInline(sub, onNavigatePath)}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
           })}
         </ul>
       );
       continue;
     }
 
-    // Ordered list
+    // Ordered list (supports indented continuation lines & nested sub-bullets)
     if (/^\d+\.\s+/.test(line.trim())) {
-      const items: string[] = [];
+      const items: { text: string; subItems: string[] }[] = [];
       while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
+        let itemText = lines[i].trim().replace(/^\d+\.\s+/, '');
+        const subItems: string[] = [];
         i += 1;
+        while (
+          i < lines.length &&
+          /^\s+\S/.test(lines[i]) &&
+          !/^\s*\d+\.\s+/.test(lines[i]) &&
+          !lines[i].trim().startsWith('```')
+        ) {
+          if (/^\s{2,}[-*]\s+/.test(lines[i])) {
+            subItems.push(lines[i].trim().replace(/^[-*]\s+/, ''));
+          } else {
+            itemText += ' ' + lines[i].trim();
+          }
+          i += 1;
+        }
+        items.push({ text: itemText, subItems });
       }
       elements.push(
         <ol key={`ol-${i}`} className="my-4 space-y-2 pl-5 text-[15px] leading-relaxed text-slate-700 list-decimal">
           {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
+            <li key={idx}>
+              {renderInline(item.text, onNavigatePath)}
+              {item.subItems.length > 0 && (
+                <ul className="mt-2 space-y-1.5 pl-5 list-disc text-[14px]">
+                  {item.subItems.map((sub, sIdx) => (
+                    <li key={sIdx}>{renderInline(sub, onNavigatePath)}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
           ))}
         </ol>
       );
       continue;
     }
 
-    // Paragraph (collect consecutive plain lines)
+    // Paragraph (collect consecutive plain lines, with failsafe progress guarantee)
     const paraLines: string[] = [];
     while (
       i < lines.length &&
@@ -327,9 +406,14 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
       i += 1;
     }
 
+    if (paraLines.length === 0 && i < lines.length) {
+      paraLines.push(lines[i].trim());
+      i += 1;
+    }
+
     elements.push(
       <p key={`p-${i}`} className="my-3.5 text-[15px] leading-7 text-slate-700">
-        {renderInline(paraLines.join(' '))}
+        {renderInline(paraLines.join(' '), onNavigatePath)}
       </p>
     );
   }
