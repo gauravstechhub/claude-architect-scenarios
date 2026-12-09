@@ -1,0 +1,6 @@
+{
+  "name": "Claude Architect Scenarios",
+  "description": "Interactive companion for Claude Architect Foundations: Practical Scenarios — featuring real-world agentic workflow breakdowns, reusable templates, and plain-English architectural notes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
