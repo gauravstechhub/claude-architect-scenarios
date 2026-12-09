@@ -19,10 +19,14 @@ Use this quick-reference cheat sheet to connect abstract architecture concepts d
 | **Parallelization** | Run independent extractors at once for speed & recall | `05-meeting-notes-to-action-items.md` |
 | **Evaluator-Optimizer** | Audit drafts against a clear rubric (bounded retries) | `05-meeting-notes-to-action-items.md` |
 | **AI + Deterministic Code** | Let AI read messy inputs; let code verify exact math | `06-personal-finance-receipt-auditor.md` |
+| **Pinned User Profile & Filtering** | Keep life-safety constraints in structured state + code filters | `07-pantry-meal-planner.md` |
+| **Orchestrator-Workers** | Break complex tasks into scoped sub-tasks + check overlaps | `08-weekend-trip-itinerary-builder.md` |
+| **Read-Only Sandboxing** | Validate generated queries with AST/allowlists before execution | `09-readonly-data-qa-analyst.md` |
+| **Prompt Caching & Model Tiering** | Pin static prefixes for cache hits; route easy vs. hard queries | `10-high-volume-policy-qa.md` |
 
 ---
 
-## 5 Rapid Review Questions to Test Yourself
+## Rapid Review Questions to Test Yourself
 
 1. **Why shouldn't you rely only on a system prompt to stop an agent from deleting records?**  
    *Answer:* Prompt rules are soft guidance. Enforce write boundaries in application code—either remove destructive tools entirely or require an explicit human confirmation gate.
@@ -34,3 +38,7 @@ Use this quick-reference cheat sheet to connect abstract architecture concepts d
    *Answer:* It enables fast verification (by both humans and an audit gate) and sharply reduces hallucinated numbers.
 5. **How do you prevent Evaluator-Optimizer loops from running forever?**  
    *Answer:* Set a hard maximum iteration limit (e.g., 1–2 revisions) and surface honest gaps if criteria still aren't met.
+6. **Why does putting a timestamp or request ID at the top of a system prompt hurt performance?**  
+   *Answer:* Prompt caching relies on byte-identical prefixes. Any changing token at the top invalidates the cache for everything below it—put dynamic data at the bottom.
+7. **When should you keep hard user constraints (like food allergies or read-only rules) in code instead of just chat history?**  
+   *Answer:* Always when safety or integrity is non-negotiable. Chat turns scroll out of sliding windows, whereas deterministic code filters and DB permissions enforce rules 100% of the time.
